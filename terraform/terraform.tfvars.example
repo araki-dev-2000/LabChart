@@ -1,0 +1,7 @@
+# terraform.tfvars という名前でコピーして使う（Gitには入らない）
+# 自分のIPは https://checkip.amazonaws.com で確認できる
+allowed_cidrs = ["203.0.113.10/32"]
+
+# イメージを登録し、migrate が終わったら 1 にする
+desired_count = 0
+image_tag     = "v1"
