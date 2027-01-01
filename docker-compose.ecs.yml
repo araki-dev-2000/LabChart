@@ -1,0 +1,57 @@
+# ECSに近い形を手元で再現する（既存の docker-compose.prod.yml はEC2用なので変えない）
+#   APP_KEY=... SEED_ADMIN_PASSWORD=... docker compose -f docker-compose.ecs.yml up --build
+# ./src は共有しない。nginxとphpは同じネットワークに置き、Fargateと同じく127.0.0.1で通信する
+name: labchart-ecs
+x-app-env: &app-env
+  APP_NAME: LabChart
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_KEY: ${APP_KEY:?APP_KEYを指定してください}
+  APP_URL: ${APP_URL:-http://localhost:8080}
+  DB_CONNECTION: mariadb
+  DB_HOST: db
+  DB_DATABASE: labchart
+  DB_USERNAME: labchart
+  DB_PASSWORD: local-only
+  SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: labchart
+      MARIADB_USER: labchart
+      MARIADB_PASSWORD: local-only
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      retries: 30
+
+  # DBの更新は、デプロイ前に1回だけ動かす単発のタスクにあたる
+  migrate:
+    image: labchart-php
+    build: &php-build
+      context: .
+      dockerfile: docker-config/ecs/Dockerfile
+      target: php
+    command: ["php", "artisan", "migrate", "--force"]
+    environment: *app-env
+    depends_on:
+      db: { condition: service_healthy }
+
+  nginx:
+    image: labchart-nginx
+    build:
+      context: .
+      dockerfile: docker-config/ecs/Dockerfile
+      target: nginx
+    ports: ["8080:80"]
+
+  php:
+    image: labchart-php
+    build: *php-build
+    environment: *app-env
+    network_mode: "service:nginx"
+    depends_on:
+      migrate: { condition: service_completed_successfully }

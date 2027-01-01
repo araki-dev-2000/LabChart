@@ -8,6 +8,7 @@ use App\Models\User;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -16,6 +17,14 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // 公開リポジトリのため、本番では固定のパスワードを使わない
+        $isProduction = app()->isProduction();
+        $adminPassword = config('app.seed_admin_password') ?: ($isProduction ? null : 'password');
+
+        if (! $adminPassword) {
+            throw new \RuntimeException('本番で初期データを入れるには SEED_ADMIN_PASSWORD を指定してください。');
+        }
+
         // 管理者を先に作成
         $email = 'admin@example.com';
 
@@ -23,7 +32,7 @@ class DatabaseSeeder extends Seeder
             ['email' => $email],
             [
                 'name' => 'シード管理者',
-                'password' => Hash::make('password'),
+                'password' => Hash::make($adminPassword),
                 'is_admin' => true,
             ]
         );
@@ -36,7 +45,9 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // ユーザー30人分を作成、さらにリレーションを付与
-        User::factory()->count(30)->create()->each(function ($user) {
+        User::factory()->count(30)->create(
+            $isProduction ? ['password' => Hash::make(Str::random(40))] : []
+        )->each(function ($user) {
             // 大学・学部・研究室のリレーションを付与
             $user->universities()->attach(rand(1, 3)); // university_id: 1~3
             $user->faculties()->attach(rand(1, 4)); // faculty_id: 1~4

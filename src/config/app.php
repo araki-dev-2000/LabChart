@@ -123,4 +123,7 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    // 初期データの管理者パスワード。本番では SEED_ADMIN_PASSWORD の指定が必須
+    'seed_admin_password' => env('SEED_ADMIN_PASSWORD'),
+
 ];

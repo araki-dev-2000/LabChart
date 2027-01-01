@@ -1,0 +1,17 @@
+# イメージに入れるのは src の中のコードだけ。秘密の設定と生成物は入れない
+.git
+**/.env
+**/.env.*
+**/node_modules
+**/vendor
+src/public/build
+src/public/hot
+src/public/storage
+src/bootstrap/cache/*.php
+src/storage/logs/*
+src/storage/framework/cache/data/*
+src/storage/framework/sessions/*
+src/storage/framework/views/*
+src/e2e
+src/playwright-report
+src/test-results
