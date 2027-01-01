@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        // ALBがHTTPSを受けてHTTPで転送するため、ALBの付けるヘッダーを信頼する。
+        // ALBのIPは変わるので '*' とし、ALB以外からの到達はセキュリティグループで防ぐ
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_AWS_ELB);
 
         // 未認証ユーザーはホームページにリダイレクト（モーダルでログイン）
         $middleware->redirectGuestsTo('/');
